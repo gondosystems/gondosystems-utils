@@ -8,7 +8,6 @@ ops, MAVLink tooling, offline mapping. MIT licensed, take what you need.
 | Script | What it does |
 |--------|--------------|
 | `survey-mission.py` | Generate a lawnmower/transect survey mission over an area → QGroundControl `.plan` file (game counts, patrol grids) |
-| `offline-tiles.py` | Download map tiles for an area into a Qt Location offline cache — the bush has no cell coverage |
 | `sitl-up.sh` | One-command ArduPilot SITL simulator in Docker — test the GCS with no hardware |
 | `tlog-to-geojson.py` | Convert a MAVLink `.tlog` telemetry log to GeoJSON for reporting/mapping flight tracks |
 
@@ -24,16 +23,6 @@ python3 survey-mission.py --lat -17.799 --lon 25.143 \
 
 Produces a transect grid at the given line spacing/altitude centred on the
 point. Import the `.plan` into QGroundControl or any MAVLink GCS.
-
-### offline-tiles.py
-
-```sh
-python3 offline-tiles.py --lat -17.799 --lon 25.143 \
-    --radius-km 10 --zooms 12-16 --out tiles/
-```
-
-Writes `z/x/y.png` tree suitable for Qt's `osm.mapping.offline.directory`
-plugin parameter. Be polite — OSM tile policy throttles bulk downloads.
 
 ### sitl-up.sh
 
