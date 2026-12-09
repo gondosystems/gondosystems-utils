@@ -1,8 +1,9 @@
 // mavlink-heartbeat.cpp — minimal Qt MAVLink HEARTBEAT listener.
 //
-// Binds a UDP socket and prints a line whenever a HEARTBEAT (msg id 0)
-// arrives or any decoded field changes. Useful as a first smoke test
-// before wiring a full MAVLink adapter.
+// Prints a line whenever a HEARTBEAT (msg id 0) arrives or any decoded
+// field changes. Two transports, same framing:
+//   udp:PORT       — bind and listen (radios, WiFi bridges, MAVProxy --out)
+//   tcp:HOST:PORT  — dial out (ArduPilot SITL :5760, companion links)
 //
 // Build (macOS/Homebrew Qt):
 //   c++ -std=c++17 -fPIC mavlink-heartbeat.cpp -o mavlink-heartbeat \
@@ -11,11 +12,13 @@
 //       -F$(brew --prefix qt)/lib -framework QtCore -framework QtNetwork
 //
 // Run:
-//   ./sitl-up.sh                 # ArduPilot SITL in Docker
-//   ./mavlink-heartbeat          # listens on UDP :14550 (default)
-//   ./mavlink-heartbeat 14551    # or any port
+//   ./sitl-up.sh                          # ArduPilot SITL in Docker
+//   ./mavlink-heartbeat tcp:localhost:5760   # dial SITL directly
+//   ./mavlink-heartbeat                   # or listen on UDP :14550
+//   ./mavlink-heartbeat 14551             # or any UDP port
 
 #include <QCoreApplication>
+#include <QTcpSocket>
 #include <QUdpSocket>
 #include <QHostAddress>
 #include <QByteArray>
@@ -108,13 +111,34 @@ QString arduCopterMode(quint32 customMode)
 class HeartbeatListener : public QObject
 {
 public:
-    HeartbeatListener(quint16 port, QObject *parent = nullptr)
+    explicit HeartbeatListener(const QString &endpoint,
+                               QObject *parent = nullptr)
         : QObject(parent)
     {
-        connect(&m_sock, &QUdpSocket::readyRead,
-                this, &HeartbeatListener::onReadyRead);
-        if (!m_sock.bind(QHostAddress::AnyIPv4, port,
-                         QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint)) {
+        if (endpoint.startsWith(QLatin1String("tcp:"))) {
+            QString hp = endpoint.mid(4);
+            int colon = hp.lastIndexOf(QLatin1Char(':'));
+            QString host = (colon > 0) ? hp.left(colon) : hp;
+            quint16 port = quint16((colon > 0 ? hp.mid(colon + 1) : hp)
+                                       .toUShort());
+            connect(&m_tcp, &QTcpSocket::readyRead,
+                    this, &HeartbeatListener::onTcpReadyRead);
+            connect(&m_tcp, &QTcpSocket::disconnected, this, [] {
+                QTextStream(stdout) << "TCP link closed\n";
+            });
+            QTextStream(stdout) << "dialing TCP " << host << ':' << port
+                                << " — waiting for HEARTBEATs…\n";
+            m_tcp.connectToHost(host, port);
+            return;
+        }
+
+        quint16 port = quint16(endpoint.startsWith(QLatin1String("udp:"))
+                                   ? endpoint.mid(4).toUShort()
+                                   : endpoint.toUShort());
+        connect(&m_udp, &QUdpSocket::readyRead,
+                this, &HeartbeatListener::onUdpReadyRead);
+        if (!m_udp.bind(QHostAddress::AnyIPv4, port,
+                        QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint)) {
             QTextStream(stderr) << "bind failed on UDP :" << port << "\n";
             QCoreApplication::exit(1);
             return;
@@ -124,14 +148,20 @@ public:
     }
 
 private:
-    void onReadyRead()
+    void onUdpReadyRead()
     {
-        while (m_sock.hasPendingDatagrams()) {
+        while (m_udp.hasPendingDatagrams()) {
             QByteArray d;
-            d.resize(int(m_sock.pendingDatagramSize()));
-            m_sock.readDatagram(d.data(), d.size());
+            d.resize(int(m_udp.pendingDatagramSize()));
+            m_udp.readDatagram(d.data(), d.size());
             m_buf.append(d);
         }
+        drain();
+    }
+
+    void onTcpReadyRead()
+    {
+        m_buf.append(m_tcp.readAll());
         drain();
     }
 
@@ -221,7 +251,8 @@ private:
         }
     }
 
-    QUdpSocket m_sock;
+    QUdpSocket m_udp;
+    QTcpSocket m_tcp;
     QByteArray m_buf;
     QString m_lastLine;
 };
@@ -229,8 +260,8 @@ private:
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    quint16 port = (argc > 1) ? quint16(QString::fromLocal8Bit(argv[1]).toUShort())
-                              : 14550;
-    HeartbeatListener listener(port, &app);
+    QString endpoint = (argc > 1) ? QString::fromLocal8Bit(argv[1])
+                                  : QStringLiteral("udp:14550");
+    HeartbeatListener listener(endpoint, &app);
     return app.exec();
 }

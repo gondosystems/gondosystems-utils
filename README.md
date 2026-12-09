@@ -50,12 +50,14 @@ Reads GPS positions from a tlog and emits a GeoJSON `FeatureCollection`
 
 ```sh
 # build (macOS/Homebrew Qt — see header comment for the one-liner)
-./mavlink-heartbeat 14550   # listens on UDP :14550 (default)
+./sitl-up.sh                                # SITL in another terminal
+./mavlink-heartbeat tcp:localhost:5760      # dial SITL's GCS link
+./mavlink-heartbeat 14550                   # or listen on a UDP port
 ```
 
-Pairs with telemetry radios / WiFi bridges / MAVProxy `--out` that
-emit MAVLink over UDP. For SITL TCP links, bridge with MAVProxy
-(`mavproxy.py --master=tcp:localhost:5760 --out udp:127.0.0.1:14550`).
+Two transports, same framing/CRC: `tcp:host:port` dials out (SITL,
+companion links); `udp:port` or a bare port listens (telemetry radios,
+WiFi bridges, MAVProxy `--out`).
 
 A minimal Qt UDP listener that parses MAVLink v1/v2 framing, validates
 the X.25 CRC, and decodes HEARTBEAT messages — vehicle type, autopilot,
