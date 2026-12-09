@@ -68,7 +68,7 @@ def main():
 
     plan = {
         "fileType": "Plan",
-        "groundStation": "gondotech-utils survey-mission",
+        "groundStation": "gondosystems-utils survey-mission",
         "version": 1,
         "geoFence": {"circles": [], "polygons": [], "version": 2},
         "rallyPoints": {"points": [], "version": 2},

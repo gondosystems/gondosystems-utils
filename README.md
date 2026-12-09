@@ -1,4 +1,4 @@
-# gondotech-utils
+# gondosystems-utils
 
 Open-source utility scripts for drone ground-control work — conservation
 ops, MAVLink tooling, offline mapping. MIT licensed, take what you need.
