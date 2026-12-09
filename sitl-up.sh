@@ -3,17 +3,25 @@
 #   ./sitl-up.sh          -> copter (default)
 #   ./sitl-up.sh plane    -> fixed-wing
 #   ./sitl-up.sh rover
-# Exposes TCP :5760 (GCS) and UDP :14550 (mavproxy-style).
+# SITL serves a MAVLink GCS link on TCP :5760 — connect with
+#   gondotech --mavlink=tcp:localhost:5760
+# (or QGroundControl / MAVProxy, same endpoint).
 set -euo pipefail
 
 FRAME="${1:-copter}"
-IMAGE="ardupilot/ardupilot-sitl"
+IMAGE="orthuk/ardupilot-sitl-debian"
+
+case "$FRAME" in
+    copter) VEHICLE="ArduCopter" ;;
+    plane)  VEHICLE="ArduPlane" ;;
+    rover)  VEHICLE="ArduRover" ;;
+    *) echo "unknown frame: $FRAME (copter|plane|rover)"; exit 1 ;;
+esac
 
 command -v docker >/dev/null || { echo "docker not found"; exit 1; }
 
-echo "starting SITL: frame=$FRAME"
-echo "  GCS TCP : tcp:localhost:5760"
-echo "  GCS UDP : udp:localhost:14550"
+echo "starting SITL: vehicle=$VEHICLE"
+echo "  GCS: tcp:localhost:5760"
 docker run --rm -it \
-    -p 5760:5760 -p 14550:14550/udp \
-    "$IMAGE" "$FRAME"
+    -p 5760:5760 \
+    "$IMAGE" ./Tools/autotest/sim_vehicle.py -v "$VEHICLE" --no-mavproxy

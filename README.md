@@ -29,12 +29,12 @@ point. Import the `.plan` into QGroundControl or any MAVLink GCS.
 ### sitl-up.sh
 
 ```sh
-./sitl-up.sh          # copter, TCP :5760 + UDP :14550
+./sitl-up.sh          # copter, GCS link on TCP :5760
 ./sitl-up.sh plane    # fixed-wing
 ```
 
-Requires Docker. Point your GCS MAVLink adapter at `tcp:localhost:5760`
-or `udp:localhost:14550`.
+Requires Docker (the `orthuk/ardupilot-sitl-debian` image, arm64 +
+amd64). Point your GCS MAVLink adapter at `tcp:localhost:5760`.
 
 ### tlog-to-geojson.py
 
@@ -50,9 +50,12 @@ Reads GPS positions from a tlog and emits a GeoJSON `FeatureCollection`
 
 ```sh
 # build (macOS/Homebrew Qt — see header comment for the one-liner)
-./sitl-up.sh            # in another terminal
-./mavlink-heartbeat     # listens on UDP :14550
+./mavlink-heartbeat 14550   # listens on UDP :14550 (default)
 ```
+
+Pairs with telemetry radios / WiFi bridges / MAVProxy `--out` that
+emit MAVLink over UDP. For SITL TCP links, bridge with MAVProxy
+(`mavproxy.py --master=tcp:localhost:5760 --out udp:127.0.0.1:14550`).
 
 A minimal Qt UDP listener that parses MAVLink v1/v2 framing, validates
 the X.25 CRC, and decodes HEARTBEAT messages — vehicle type, autopilot,
