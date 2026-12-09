@@ -11,6 +11,7 @@ ops, MAVLink tooling, offline mapping. MIT licensed, take what you need.
 | `sitl-up.sh` | One-command ArduPilot SITL simulator in Docker — test the GCS with no hardware |
 | `tlog-to-geojson.py` | Convert a MAVLink `.tlog` telemetry log to GeoJSON for reporting/mapping flight tracks |
 | `mavlink-heartbeat.cpp` | Single-file Qt MAVLink listener — parses v1/v2 frames, validates X.25 CRC, prints HEARTBEATs (arm state, flight mode, vehicle type) |
+| `mavlink-codec.cpp` | Header-free MAVLink frame codec — `mavEncode`/`mavParse`, v1/v2 decode + v2 encode with X.25 CRC. No QObject needed |
 
 ## Usage
 
