@@ -10,6 +10,7 @@ ops, MAVLink tooling, offline mapping. MIT licensed, take what you need.
 | `survey-mission.py` | Generate a lawnmower/transect survey mission over an area → QGroundControl `.plan` file (game counts, patrol grids) |
 | `sitl-up.sh` | One-command ArduPilot SITL simulator in Docker — test the GCS with no hardware |
 | `tlog-to-geojson.py` | Convert a MAVLink `.tlog` telemetry log to GeoJSON for reporting/mapping flight tracks |
+| `mavlink-heartbeat.cpp` | Single-file Qt MAVLink listener — parses v1/v2 frames, validates X.25 CRC, prints HEARTBEATs (arm state, flight mode, vehicle type) |
 
 ## Usage
 
@@ -43,6 +44,19 @@ python3 tlog-to-geojson.py flight.tlog > track.geojson
 
 Reads GPS positions from a tlog and emits a GeoJSON `FeatureCollection`
 (LineString track + takeoff/landing points) for post-mission reporting.
+
+### mavlink-heartbeat.cpp
+
+```sh
+# build (macOS/Homebrew Qt — see header comment for the one-liner)
+./sitl-up.sh            # in another terminal
+./mavlink-heartbeat     # listens on UDP :14550
+```
+
+A minimal Qt UDP listener that parses MAVLink v1/v2 framing, validates
+the X.25 CRC, and decodes HEARTBEAT messages — vehicle type, autopilot,
+arm state, flight mode, system status. The first real test for any GCS
+MAVLink adapter.
 
 ## License
 
